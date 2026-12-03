@@ -1,0 +1,63 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: online-boutique
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - server: https://kubernetes.default.svc
+            values:
+              stage: dev
+    - clusters:
+        selector:
+          matchLabels:
+            lab.virtmicro.com/stage: prod
+        values:
+          stage: prod
+  strategy:
+    type: RollingSync
+    rollingSync:
+      steps:
+        - matchExpressions:
+            - key: lab.virtmicro.com/stage
+              operator: In
+              values: [dev]
+          maxUpdate: 1
+        - matchExpressions:
+            - key: lab.virtmicro.com/stage
+              operator: In
+              values: [prod]
+          maxUpdate: 1
+  template:
+    metadata:
+      name: 'boutique-{{ .values.stage }}'
+      labels:
+        lab.virtmicro.com/stage: '{{ .values.stage }}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/YOUR_ORG/YOUR_REPO.git
+        targetRevision: main
+        path: gitops/boutique
+      destination:
+        server: '{{ .server }}'
+        namespace: boutique
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - RespectIgnoreDifferences=true
+      ignoreDifferences:
+        - group: ""
+          kind: Service
+          name: frontend
+          jsonPointers:
+            - /spec/selector/rollouts-pod-template-hash
+        - group: ""
+          kind: Service
+          name: frontend-preview
+          jsonPointers:
+            - /spec/selector/rollouts-pod-template-hash

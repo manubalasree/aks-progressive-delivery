@@ -1,0 +1,22 @@
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: boutique-frontend
+  namespace: argocd
+spec:
+  writeBackConfig:
+    method: git:secret:boutique-git-write
+    gitConfig:
+      branch: main
+      writeBackTarget: kustomization
+  applicationRefs:
+    - namePattern: boutique-dev
+      images:
+        - alias: frontend
+          imageName: ghcr.io/your-org/boutique-frontend:lab
+          commonUpdateSettings:
+            updateStrategy: digest
+            forceUpdate: true
+          manifestTargets:
+            kustomize:
+              name: us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo/frontend

@@ -1,0 +1,13 @@
+.DS_Store
+.terraform/
+.terragrunt-cache/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+mise.local.toml
+/.kubeconfig.aks
+/.azure-aks-operator/
+/.kubeconfig.aks-operator

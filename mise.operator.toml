@@ -1,0 +1,64 @@
+# AKS operator: MISE_ENV=operator mise run lab:shell
+# Run from the same project directory; reuses login and kubeconfig when available.
+[env]
+AZURE_CONFIG_DIR = "{{config_root}}/.azure-aks-operator"
+KUBECONFIG = "{{config_root}}/.kubeconfig.aks-operator"
+
+[tasks."operator:connect"]
+description = "Ensure the operator session and dev kubeconfig are ready"
+interactive = true
+run = '''
+set -eu
+umask 077
+mkdir -p -m 700 "$AZURE_CONFIG_DIR"
+
+# Reuse an authenticated operator session; otherwise prompt for login.
+subscription="3dbe40c0-6ce2-468a-a792-cd2b83d6f609"
+expected="dev-aks-lab-operator@manubalasreevirtmicro.onmicrosoft.com"
+operator="$(az account show --subscription "$subscription" --query user.name -o tsv 2>/dev/null || true)"
+if [ "$operator" != "$expected" ] ||
+   ! az account get-access-token --subscription "$subscription" --output none 2>/dev/null; then
+  az login --tenant manubalasreevirtmicro.onmicrosoft.com
+fi
+az account set --subscription "$subscription"
+
+# Refuse to configure credentials for the wrong identity.
+operator="$(az account show --query user.name -o tsv)"
+if [ "$operator" != "$expected" ]; then
+  echo "Wrong Azure identity: $operator. Sign in as the dedicated AKS operator." >&2
+  exit 1
+fi
+
+# Fetch credentials only when the context is absent.
+if [ ! -f "$KUBECONFIG" ] ||
+   ! kubectl config get-contexts aks-dev -o name 2>/dev/null | grep -qx aks-dev; then
+  az aks get-credentials --resource-group rg-aks-argo-manu-dev \
+    --name aks-argo-manu-dev --context aks-dev \
+    --file "$KUBECONFIG" --format exec --overwrite-existing
+
+fi
+
+# Reconcile credential plugin settings, including after an interrupted setup.
+kubelogin convert-kubeconfig --context aks-dev -l azurecli \
+  --azure-config-dir "$AZURE_CONFIG_DIR"
+
+kubectl config use-context aks-dev
+
+# Verify the identity and its permissions.
+kubectl --context aks-dev auth whoami
+kubectl --context aks-dev auth can-i list nodes
+kubectl --context aks-dev get nodes
+'''
+
+[tasks."lab:shell"]
+description = "Open the AKS operator shell with authenticated dev context"
+interactive = true
+run = '''
+set -eu
+mise run operator:connect
+if [ "${KUBIE_ACTIVE:-0}" = "1" ]; then
+  unset ZDOTDIR
+fi
+unset KUBIE_ACTIVE KUBIE_DEPTH KUBIE_KUBECONFIG KUBIE_SESSION KUBIE_STATE KUBIE_SHELL
+exec zsh -i
+'''

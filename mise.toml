@@ -1,0 +1,44 @@
+# Infrastructure administrator: mise run lab:shell
+# Run from the project directory; reuses the existing Azure CLI session.
+[tools]
+terraform = "1.16.5"
+terragrunt = "1.2.2"
+kubectl = "1.36.7"
+argocd = "3.4.14"
+azure-kubelogin = "0.2.18"
+uv = "0.12.10"
+"pypi:azure-cli" = { version = "2.94.0", python = "3.13" }
+
+[shell_alias]
+k = "kubectl"
+
+[env]
+AZURE_CONFIG_DIR = "{{env.HOME}}/.azure"
+KUBECONFIG = "{{config_root}}/.kubeconfig.aks"
+
+[tasks."lab:shell"]
+description = "Open the infrastructure administrator shell (reuse Azure login)"
+interactive = true
+run = '''
+set -eu
+# Reuse the provisioning session; prompt only if authentication is needed.
+subscription="3dbe40c0-6ce2-468a-a792-cd2b83d6f609"
+operator="dev-aks-lab-operator@manubalasreevirtmicro.onmicrosoft.com"
+if ! az account get-access-token --subscription "$subscription" --output none 2>/dev/null ||
+   [ "$(az account show --subscription "$subscription" --query user.name -o tsv 2>/dev/null)" = "$operator" ]; then
+  az login --tenant manubalasreevirtmicro.onmicrosoft.com
+fi
+if [ "$(az account show --subscription "$subscription" --query user.name -o tsv)" = "$operator" ]; then
+  echo "Sign in as the provisioning administrator, not the AKS operator." >&2
+  exit 1
+fi
+az account set --subscription "$subscription"
+if [ -f "$KUBECONFIG" ] && kubectl config current-context >/dev/null 2>&1; then
+  kubectl config unset current-context
+fi
+if [ "${KUBIE_ACTIVE:-0}" = "1" ]; then
+  unset ZDOTDIR
+fi
+unset KUBIE_ACTIVE KUBIE_DEPTH KUBIE_KUBECONFIG KUBIE_SESSION KUBIE_STATE KUBIE_SHELL
+exec zsh -i
+'''

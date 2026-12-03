@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: frontend-smoke
+spec:
+  args:
+    - name: service
+    - name: cart-path
+  metrics:
+    - name: storefront-and-cart
+      count: 1
+      failureLimit: 0
+      initialDelay: 10s
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 90
+            ttlSecondsAfterFinished: 600
+            template:
+              spec:
+                restartPolicy: Never
+                automountServiceAccountToken: false
+                containers:
+                  - name: smoke
+                    image: curlimages/curl:8.12.1
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 16Mi
+                      limits:
+                        memory: 64Mi
+                    env:
+                      - name: STOREFRONT_SERVICE
+                        value: "{{args.service}}"
+                      - name: CART_PATH
+                        value: "{{args.cart-path}}"
+                    command: ["/bin/sh", "-ec"]
+                    args:
+                      - |
+                        url="http://$STOREFRONT_SERVICE"
+                        cookies=/tmp/boutique-cookies
+                        curl -fsS --max-time 5 --retry 5 --retry-delay 2 --retry-all-errors \
+                          -c "$cookies" "$url/" -o /tmp/storefront.html
+                        grep -Fq 'Candle Holder' /tmp/storefront.html
+                        curl -fsS --max-time 10 -b "$cookies" \
+                          --data 'product_id=0PUK6V6EV0&quantity=1' "$url/cart" -o /dev/null
+                        curl -fsS --max-time 10 -b "$cookies" "$url$CART_PATH" -o /tmp/cart.html
+                        grep -Fq 'Candle Holder' /tmp/cart.html
+                        printf '%s\n' "Storefront and add-to-cart passed on $STOREFRONT_SERVICE"
