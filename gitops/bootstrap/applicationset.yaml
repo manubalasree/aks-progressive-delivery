@@ -40,7 +40,7 @@ spec:
     spec:
       project: default
       source:
-        repoURL: https://github.com/YOUR_ORG/YOUR_REPO.git
+        repoURL: https://github.com/manubalasree/aks-progressive-delivery.git
         targetRevision: main
         path: gitops/boutique
       destination:
