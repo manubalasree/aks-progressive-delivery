@@ -32,7 +32,7 @@ spec:
           - name: service
             value: frontend
           - name: cart-path
-            value: /broken-cart
+            value: /cart
   selector:
     matchLabels:
       app: frontend
@@ -105,7 +105,7 @@ spec:
           # - name: ENABLE_ASSISTANT
           #   value: "true"
           - name: FRONTEND_MESSAGE
-            value: "Active failure drill"
+            value: "Healthy"
           # As part of an optional Google Cloud demo, you can run an optional microservice called the "packaging service".
           # - name: PACKAGING_SERVICE_URL
           #   value: "" # This value would look like "http://123.123.123"
