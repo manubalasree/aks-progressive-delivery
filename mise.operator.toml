@@ -1,5 +1,5 @@
 # AKS operator: MISE_ENV=operator mise run lab:shell
-# Run from the same project directory; reuses login and kubeconfig when available.
+# Run from the same project directory; reuses the operator login when available.
 [env]
 AZURE_CONFIG_DIR = "{{config_root}}/.azure-aks-operator"
 KUBECONFIG = "{{config_root}}/.kubeconfig.aks-operator"
@@ -29,14 +29,10 @@ if [ "$operator" != "$expected" ]; then
   exit 1
 fi
 
-# Fetch credentials only when the context is absent.
-if [ ! -f "$KUBECONFIG" ] ||
-   ! kubectl config get-contexts aks-dev -o name 2>/dev/null | grep -qx aks-dev; then
-  az aks get-credentials --resource-group rg-aks-argo-manu-dev \
-    --name aks-argo-manu-dev --context aks-dev \
-    --file "$KUBECONFIG" --format exec --overwrite-existing
-
-fi
+# Refresh the endpoint because recreating the cluster can change its hostname.
+az aks get-credentials --resource-group rg-aks-argo-manu-dev \
+  --name aks-argo-manu-dev --context aks-dev \
+  --file "$KUBECONFIG" --format exec --overwrite-existing
 
 # Reconcile credential plugin settings, including after an interrupted setup.
 kubelogin convert-kubeconfig --context aks-dev -l azurecli \
