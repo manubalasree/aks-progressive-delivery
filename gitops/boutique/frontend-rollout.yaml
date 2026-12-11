@@ -24,7 +24,7 @@ spec:
           - name: service
             value: frontend-preview
           - name: cart-path
-            value: /broken-cart
+            value: /cart
       postPromotionAnalysis:
         templates:
           - templateName: frontend-smoke
@@ -104,8 +104,8 @@ spec:
           #   value: "true"
           # - name: ENABLE_ASSISTANT
           #   value: "true"
-          - name: Preview failure drill
-            value: "AKS and Argo lab baseline"
+          - name: FRONTEND_MESSAGE
+            value: "Recovery"
           # As part of an optional Google Cloud demo, you can run an optional microservice called the "packaging service".
           # - name: PACKAGING_SERVICE_URL
           #   value: "" # This value would look like "http://123.123.123"
