@@ -7,7 +7,9 @@ resources:
   - frontend-smoke.yaml
 images:
   - name: us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo/frontend
-    newTag: v0.10.7
+    newTag: lab
+    newName: ghcr.io/manubalasree/boutique-frontend
+    digest: sha256:e1cbd4561d3c9d27497dc0e8b1c12da194c4bf2ea82648f58bf38f073698f483
 patches:
   - patch: |-
       apiVersion: apps/v1
