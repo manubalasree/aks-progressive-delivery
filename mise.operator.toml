@@ -1,14 +1,21 @@
 # AKS operator: MISE_ENV=operator mise run lab:shell
+# Select a cluster with --cluster dev, --cluster prod, or --cluster both.
 # Run from the same project directory; reuses the operator login when available.
 [env]
 AZURE_CONFIG_DIR = "{{config_root}}/.azure-aks-operator"
 KUBECONFIG = "{{config_root}}/.kubeconfig.aks-operator"
 
 [tasks."operator:connect"]
-description = "Ensure the operator session and dev kubeconfig are ready"
+description = "Connect the operator to dev, prod, or both lab clusters"
 interactive = true
 run = '''
 set -eu
+clusters="${AKS_OPERATOR_CLUSTERS:-dev}"
+case "$clusters" in
+  dev|prod|both) ;;
+  *) echo "AKS_OPERATOR_CLUSTERS must be dev, prod, or both." >&2; exit 1 ;;
+esac
+
 umask 077
 mkdir -p -m 700 "$AZURE_CONFIG_DIR"
 
@@ -29,29 +36,48 @@ if [ "$operator" != "$expected" ]; then
   exit 1
 fi
 
-# Refresh the endpoint because recreating the cluster can change its hostname.
-az aks get-credentials --resource-group rg-aks-argo-manu-dev \
-  --name aks-argo-manu-dev --context aks-dev \
-  --file "$KUBECONFIG" --format exec --overwrite-existing
+connect_cluster() {
+  stage="$1"
+  context="aks-$stage"
 
-# Reconcile credential plugin settings, including after an interrupted setup.
-kubelogin convert-kubeconfig --context aks-dev -l azurecli \
-  --azure-config-dir "$AZURE_CONFIG_DIR"
+  # Refresh the endpoint because recreating a cluster can change its hostname.
+  az aks get-credentials --resource-group "rg-aks-argo-manu-$stage" \
+    --name "aks-argo-manu-$stage" --context "$context" \
+    --file "$KUBECONFIG" --format exec --overwrite-existing
+  kubelogin convert-kubeconfig --context "$context" -l azurecli \
+    --azure-config-dir "$AZURE_CONFIG_DIR"
 
-kubectl config use-context aks-dev
+  kubectl --context "$context" auth whoami
+  kubectl --context "$context" auth can-i list nodes
+  kubectl --context "$context" get nodes
+}
 
-# Verify the identity and its permissions.
-kubectl --context aks-dev auth whoami
-kubectl --context aks-dev auth can-i list nodes
-kubectl --context aks-dev get nodes
+if [ "$clusters" = prod ]; then
+  connect_cluster prod
+  kubectl config use-context aks-prod
+else
+  connect_cluster dev
+  if [ "$clusters" = both ]; then
+    connect_cluster prod
+  fi
+  kubectl config use-context aks-dev
+fi
 '''
 
 [tasks."lab:shell"]
-description = "Open the AKS operator shell with authenticated dev context"
+description = "Open the AKS operator shell for the selected cluster"
 interactive = true
+usage = '''
+flag "--cluster <cluster>" help="Which AKS cluster to connect to" {
+  arg "<cluster>" {
+    choices "dev" "prod" "both"
+  }
+}
+'''
 run = '''
 set -eu
-mise run operator:connect
+AKS_OPERATOR_CLUSTERS="${usage_cluster:-${AKS_OPERATOR_CLUSTERS:-dev}}" mise run operator:connect
+unset usage_cluster
 if [ "${KUBIE_ACTIVE:-0}" = "1" ]; then
   unset ZDOTDIR
 fi

@@ -104,7 +104,7 @@ spec:
           #   value: "true"
           # - name: ENABLE_ASSISTANT
           #   value: "true"
-          - name: FRONTEND_MESSAGE
+          - name: Healthy rollout
             value: "AKS and Argo lab baseline"
           # As part of an optional Google Cloud demo, you can run an optional microservice called the "packaging service".
           # - name: PACKAGING_SERVICE_URL
