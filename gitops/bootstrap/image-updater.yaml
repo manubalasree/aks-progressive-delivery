@@ -7,7 +7,7 @@ spec:
   writeBackConfig:
     method: git:secret:boutique-git-write
     gitConfig:
-      branch: main
+      branch: dev
       writeBackTarget: kustomization
   applicationRefs:
     - namePattern: boutique-dev

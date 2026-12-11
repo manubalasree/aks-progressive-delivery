@@ -12,12 +12,14 @@ spec:
           - server: https://kubernetes.default.svc
             values:
               stage: dev
+              revision: dev
     - clusters:
         selector:
           matchLabels:
             lab.virtmicro.com/stage: prod
         values:
           stage: prod
+          revision: main
   strategy:
     type: RollingSync
     rollingSync:
@@ -41,7 +43,7 @@ spec:
       project: default
       source:
         repoURL: https://github.com/manubalasree/aks-progressive-delivery.git
-        targetRevision: main
+        targetRevision: '{{ .values.revision }}'
         path: gitops/boutique
       destination:
         server: '{{ .server }}'

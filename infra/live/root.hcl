@@ -15,8 +15,9 @@ generate "backend" {
 }
 
 inputs = {
-  subscription_id = get_env("ARM_SUBSCRIPTION_ID", "")
-  location        = get_env("AKS_LOCATION", "canadacentral")
-  name_suffix     = get_env("AKS_LAB_SUFFIX", "lab")
-  vm_size         = "Standard_D4als_v7"
+  subscription_id       = get_env("ARM_SUBSCRIPTION_ID")
+  entra_admin_object_id = get_env("AKS_ENTRA_ADMIN_OBJECT_ID")
+  location              = get_env("AKS_LOCATION", "canadacentral")
+  name_suffix           = get_env("AKS_LAB_SUFFIX", "lab")
+  vm_size               = "Standard_D4als_v7"
 }

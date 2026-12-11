@@ -20,12 +20,14 @@ umask 077
 mkdir -p -m 700 "$AZURE_CONFIG_DIR"
 
 # Reuse an authenticated operator session; otherwise prompt for login.
-subscription="3dbe40c0-6ce2-468a-a792-cd2b83d6f609"
-expected="dev-aks-lab-operator@manubalasreevirtmicro.onmicrosoft.com"
+subscription="${ARM_SUBSCRIPTION_ID:?Set ARM_SUBSCRIPTION_ID to your lab subscription ID}"
+tenant="${AZURE_TENANT_ID:?Set AZURE_TENANT_ID to your lab tenant ID}"
+expected="${AKS_OPERATOR_UPN:?Set AKS_OPERATOR_UPN to your operator sign-in name}"
+suffix="${AKS_LAB_SUFFIX:-lab}"
 operator="$(az account show --subscription "$subscription" --query user.name -o tsv 2>/dev/null || true)"
 if [ "$operator" != "$expected" ] ||
    ! az account get-access-token --subscription "$subscription" --output none 2>/dev/null; then
-  az login --tenant manubalasreevirtmicro.onmicrosoft.com
+  az login --tenant "$tenant"
 fi
 az account set --subscription "$subscription"
 
@@ -41,8 +43,8 @@ connect_cluster() {
   context="aks-$stage"
 
   # Refresh the endpoint because recreating a cluster can change its hostname.
-  az aks get-credentials --resource-group "rg-aks-argo-manu-$stage" \
-    --name "aks-argo-manu-$stage" --context "$context" \
+  az aks get-credentials --resource-group "rg-aks-argo-$suffix-$stage" \
+    --name "aks-argo-$suffix-$stage" --context "$context" \
     --file "$KUBECONFIG" --format exec --overwrite-existing
   kubelogin convert-kubeconfig --context "$context" -l azurecli \
     --azure-config-dir "$AZURE_CONFIG_DIR"

@@ -22,11 +22,12 @@ interactive = true
 run = '''
 set -eu
 # Reuse the provisioning session; prompt only if authentication is needed.
-subscription="3dbe40c0-6ce2-468a-a792-cd2b83d6f609"
-operator="dev-aks-lab-operator@manubalasreevirtmicro.onmicrosoft.com"
+subscription="${ARM_SUBSCRIPTION_ID:?Set ARM_SUBSCRIPTION_ID to your lab subscription ID}"
+tenant="${AZURE_TENANT_ID:?Set AZURE_TENANT_ID to your lab tenant ID}"
+operator="${AKS_OPERATOR_UPN:?Set AKS_OPERATOR_UPN to your operator sign-in name}"
 if ! az account get-access-token --subscription "$subscription" --output none 2>/dev/null ||
    [ "$(az account show --subscription "$subscription" --query user.name -o tsv 2>/dev/null)" = "$operator" ]; then
-  az login --tenant manubalasreevirtmicro.onmicrosoft.com
+  az login --tenant "$tenant"
 fi
 if [ "$(az account show --subscription "$subscription" --query user.name -o tsv)" = "$operator" ]; then
   echo "Sign in as the provisioning administrator, not the AKS operator." >&2
