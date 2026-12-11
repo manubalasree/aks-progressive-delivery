@@ -13,7 +13,7 @@ spec:
     - namePattern: boutique-dev
       images:
         - alias: frontend
-          imageName: ghcr.io/your-org/boutique-frontend:lab
+          imageName: ghcr.io/manubalasree/boutique-frontend:lab
           commonUpdateSettings:
             updateStrategy: digest
             forceUpdate: true
